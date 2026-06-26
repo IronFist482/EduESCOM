@@ -1,0 +1,17 @@
+# Dependencias
+node_modules/
+backend/node_modules/
+
+# Build del frontend
+dist/
+
+# Variables de entorno (NO subir: contienen credenciales)
+.env
+backend/.env
+
+# Videos subidos en local
+backend/uploads/
+
+# Sistema
+.DS_Store
+*.log
