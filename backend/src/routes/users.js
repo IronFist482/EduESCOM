@@ -2,7 +2,7 @@ import { Router } from 'express';
 import crypto from 'node:crypto';
 import { query } from '../db.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
-import { sendResetEmail } from '../email.js';
+import { sendResetEmail, mailConfigured } from '../email.js';
 
 const router = Router();
 const FRONTEND = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
@@ -36,10 +36,10 @@ router.post('/:id/recovery', requireAuth, requireAdmin, async (req, res) => {
       rToken, expires, user.id,
     ]);
     const link = `${FRONTEND}/#/restablecer?token=${rToken}`;
-    const r = await sendResetEmail(user.email, user.nombre, link);
+    sendResetEmail(user.email, user.nombre, link).catch((e) => console.error('recovery mail:', e.message));
     res.json({
       message: `Proceso de recuperación enviado a ${user.email}.`,
-      devResetLink: r.dev ? link : undefined,
+      devResetLink: mailConfigured ? undefined : link,
     });
   } catch (err) {
     console.error('recovery', err);

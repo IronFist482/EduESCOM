@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { body, validationResult } from 'express-validator';
 import { query } from '../db.js';
 import { signToken, requireAuth } from '../middleware/auth.js';
-import { sendVerificationEmail, sendResetEmail } from '../email.js';
+import { sendVerificationEmail, sendResetEmail, mailConfigured } from '../email.js';
 
 const router = Router();
 
@@ -43,11 +43,12 @@ router.post(
         [nombre, email, hash, vToken, expires]
       );
       const link = `${FRONTEND}/#/verificar?token=${vToken}`;
-      const result = await sendVerificationEmail(email, nombre, link);
+      // Envío en segundo plano: no bloquea la respuesta aunque el SMTP tarde.
+      sendVerificationEmail(email, nombre, link).catch((e) => console.error('verify mail:', e.message));
       res.status(201).json({
         message: 'Cuenta creada. Revisa tu correo para verificarla.',
-        // En modo DEV (sin SMTP) devolvemos el enlace para poder probar.
-        devVerifyLink: result.dev ? link : undefined,
+        // Sin SMTP configurado devolvemos el enlace para poder probar.
+        devVerifyLink: mailConfigured ? undefined : link,
       });
     } catch (err) {
       console.error('register', err);
@@ -133,7 +134,7 @@ router.post(
           rToken, expires, user.id,
         ]);
         const link = `${FRONTEND}/#/restablecer?token=${rToken}`;
-        await sendResetEmail(email, user.nombre, link);
+        sendResetEmail(email, user.nombre, link).catch((e) => console.error('reset mail:', e.message));
       }
       res.json({ message: 'Si el correo existe, recibirás instrucciones para recuperar tu cuenta.' });
     } catch (err) {

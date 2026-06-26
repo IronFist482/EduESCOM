@@ -5,15 +5,22 @@ dotenv.config();
 
 let transporter = null;
 
+// True si hay credenciales SMTP configuradas (se decide al instante, sin enviar).
+export const mailConfigured = Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+
 // El transporte solo se crea si hay credenciales SMTP configuradas.
 function getTransporter() {
   if (transporter) return transporter;
-  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
+  if (!mailConfigured) return null;
   transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
     port: Number(process.env.SMTP_PORT || 465),
     secure: Number(process.env.SMTP_PORT || 465) === 465,
     auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    // Timeouts para que nunca se quede colgado si el SMTP tarda/está bloqueado.
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
   });
   return transporter;
 }
